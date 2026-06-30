@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mega Electrónica · Sistema Integrado</title>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js">
+    </script>
+
+    <style>
+        /* ===== ESTILOS GLOBALES ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #eef2f5;
+            color: #1e2b3a;
+            min-height: 100vh;
+            padding: 16px;
+            touch-action: manipulation;
+        }
+        .app-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: #1e2b3a;
+            color: #fff;
+            padding: 14px 24px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            margin-bottom: 24px;
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header .status {
+            background: #2c3f52;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            color: #b8ccdd;
+            transition: all 0.3s;
+        }
+        .header .status.success {
+            background: #27ae60;
+            color: #fff;
+        }
+        .header .status.error {
+            background: #c0392b;
+            color: #fff;
+        }
+        .header .status.warning {
+            background: #f39c12;
+            color: #fff;
+        }
+
+        /* ===== TABS ===== */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .tabs button {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 40px;
+            background: #dce3ec;
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.2s;
+            flex: 1 1 auto;
+            min-width: 120px;
+        }
+        .tabs button:hover {
+            background: #c5cedb;
+        }
+        .tabs button.activo {
+            background: #2c7fb8;
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(44, 127, 184, 0.3);
+        }
+
+        /* ===== PANELES ===== */
+        .panel {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+        .panel.activo {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== TOASTS ===== */
+        .toast-container {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 380px;
+            width: 100%;
+        }
+        .toast {
+            padding: 12px 18px;
+            border-radius: 12px;
+            color: #fff;
+            font-weight: 500;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            animation: slideIn 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95rem;
+        }
+        .toast.success {
+            background: #27ae60;
+        }
+        .toast.error {
+            background: #c0392b;
+        }
+        .toast.warning {
+            background: #f39c12;
+        }
+        .toast.info {
+            background: #2c7fb8;
+        }
+        .toast .toast-close {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-left: auto;
+            opacity: 0.7;
+        }
+        .toast .toast-close:hover {
+            opacity: 1;
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+
+        /* ===== ADMIN PRODUCTOS ===== */
+        .action-bar {
+            background: #fff;
+            padding: 14px 20px;
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 20px;
+            margin-bottom: 20px;
+        }
+        .action-bar .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .action-bar select {
+            padding: 8px 16px;
+            border-radius: 40px;
+            border: 1px solid #d5dce3;
+            background: #f8fafc;
+            font-size: 0.9rem;
+            min-width: 140px;
+            cursor: pointer;
+            outline: none;
+        }
+        .action-bar select:focus {
+            border-color: #2c7fb8;
+            box-shadow: 0 0 0 3px rgba(44, 127, 184, 0.12);
+        }
+        .btn-primary {
+            background: #2c7fb8;
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            padding: 8px 22px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.2s;
+            box-shadow: 0 2px 6px rgba(44, 127, 184, 0.2);
+        }
+        .btn-primary:hover {
+            background: #1f6597;
+        }
+        .btn-success {
+            background: #27ae60;
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            padding: 8px 22px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.2s;
+        }
+        .btn-success:hover {
+            background: #1e8449;
+        }
+        .btn-danger {
+            background: #c0392b;
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: 0.2s;
+        }
+        .btn-danger:hover {
+            background: #a93226;
+        }
+        .btn-edit {
+            background: #f39c12;
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: 0.2s;
+            margin-right: 4px;
+        }
+        .btn-edit:hover {
+            background: #d68910;
+        }
+        .badge-count {
+            background: #e6ecf3;
+            padding: 4px 16px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-left: auto;
+        }
+
+        .table-wrapper {
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+        }
+        .table-scroll {
+            overflow-y: auto;
+            max-height: 520px;
+        }
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .admin-table th {
+            background: #f2f6fa;
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 2px solid #dce3ec;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            font-weight: 600;
+        }
+        .admin-table td {
+            padding: 10px 10px;
+            border-bottom: 1px solid #edf2f7;
+            vertical-align: middle;
+        }
+        .admin-table tr:hover td {
+            background: #f7faff;
+        }
+        .admin-table .col-id {
+            width: 70px;
+            font-weight: 500;
+            color: #5a6b7a;
+        }
+        .admin-table .col-nombre {
+            font-weight: 500;
+            min-width: 140px;
+        }
+        .admin-table .col-acciones {
+            text-align: right;
+            white-space: nowrap;
+        }
+        .admin-table .empty-row td {
+            padding: 40px 20px;
+            text-align: center;
+            color: #7f8c8d;
+        }
+        .stock-critico {
+            color: #c0392b;
+            font-weight: 700;
+        }
+        .stock-bajo {
+            color: #e67e22;
+            font-weight: 600;
+        }
+
+        /* ===== ORDENES ===== */
+        .ordenes-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 860px) {
+            .ordenes-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .formulario-orden {
+            background: #fff;
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .formulario-orden h2 {
+            margin-bottom: 14px;
+            font-size: 1.2rem;
+            color: #1e2b3a;
+        }
+        .formulario-orden form {
+            display: grid;
+            gap: 10px;
+        }
+        .formulario-orden input,
+        .formulario-orden textarea {
+            padding: 10px 14px;
+            border: 1px solid #d5dce3;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-family: inherit;
+            width: 100%;
+        }
+        .formulario-orden textarea {
+            resize: vertical;
+            min-height: 70px;
+        }
+        .formulario-orden button {
+            padding: 12px;
+            background: #27ae60;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .formulario-orden button:hover {
+            background: #1e8449;
+        }
+
+        .lista-ordenes {
+            background: #fff;
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .lista-ordenes h2 {
+            margin-bottom: 14px;
+            font-size: 1.2rem;
+            color: #1e2b3a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .buscar-orden {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex: 1 1 100%;
+            flex-wrap: wrap;
+        }
+        .buscar-orden .input-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex: 1 1 100%;
+        }
+        .buscar-orden input {
+            padding: 8px 14px;
+            border: 1px solid #d5dce3;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            flex: 1;
+            min-width: 100px;
+            background: #f8fafc;
+            transition: 0.2s;
+        }
+        .buscar-orden input:focus {
+            border-color: #2c7fb8;
+            box-shadow: 0 0 0 3px rgba(44, 127, 184, 0.1);
+            outline: none;
+        }
+        .buscar-orden select {
+            padding: 8px 14px;
+            border: 1px solid #d5dce3;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            background: #f8fafc;
+            cursor: pointer;
+            outline: none;
+            min-width: 130px;
+        }
+        .buscar-orden select:focus {
+            border-color: #2c7fb8;
+            box-shadow: 0 0 0 3px rgba(44, 127, 184, 0.1);
+        }
+        .buscar-orden .btn-buscar {
+            padding: 8px 18px;
+            background: #2c7fb8;
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .buscar-orden .btn-buscar:hover {
+            background: #1f6597;
+        }
+        .buscar-orden .btn-limpiar-busqueda {
+            padding: 8px 14px;
+            background: #e9edf2;
+            border: none;
+            border-radius: 30px;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: #2c3e50;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .buscar-orden .btn-limpiar-busqueda:hover {
+            background: #d5dce3;
+        }
+
+        .orden-card {
+            border: 1px solid #edf2f7;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px;
+            background: #fafcfe;
+            transition: 0.15s;
+        }
+        .orden-card.destacado {
+            border-color: #2c7fb8;
+            box-shadow: 0 0 0 2px rgba(44, 127, 184, 0.15);
+        }
+        .orden-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+        .orden-id {
+            font-weight: 600;
+            color: #5a6b7a;
+            font-family: monospace;
+            font-size: 0.95rem;
+        }
+        .orden-estado {
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #fff;
+            text-transform: uppercase;
+        }
+        .estado-recibido {
+            background: #95a5a6;
+        }
+        .estado-diagnosticando {
+            background: #f39c12;
+        }
+        .estado-reparando {
+            background: #e74c3c;
+        }
+        .estado-listo {
+            background: #2ecc71;
+        }
+        .estado-entregado {
+            background: #3498db;
+        }
+        .estado-cancelado {
+            background: #7f8c8d;
+        }
+        .orden-fecha {
+            color: #bdc3c7;
+            font-size: 0.75rem;
+        }
+        .orden-body {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+        .orden-acciones {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .btn-avanzar-estado {
+            background: #2c7fb8;
+            color: #fff;
+            border: none;
+            padding: 4px 14px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+        }
+        .btn-avanzar-estado:hover {
+            background: #1f6597;
+        }
+        .btn-avanzar-estado:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #95a5a6;
+        }
+        .btn-accion-orden {
+            padding: 4px 12px;
+            border: 1px solid #d5dce3;
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.2s;
+        }
+        .btn-accion-orden:hover {
+            background: #ecf0f1;
+        }
+        .btn-eliminar-orden {
+            color: #c0392b;
+            border-color: #c0392b;
+        }
+        .btn-eliminar-orden:hover {
+            background: #fdedec;
+        }
+        .btn-diagnostico {
+            color: #2c7fb8;
+            border-color: #2c7fb8;
+        }
+        .btn-diagnostico:hover {
+            background: #eaf4fb;
+        }
+        .no-resultados {
+            text-align: center;
+            color: #7f8c8d;
+            padding: 30px 0;
+        }
+        .estado-actual {
+            font-weight: 500;
+            color: #2c3e50;
+            margin-right: 4px;
+        }
+        .orden-estado-progreso {
+            font-size: 0.75rem;
+            color: #7f8c8d;
+            margin-left: 4px;
+        }
+        .filtro-activo {
+            display: inline-block;
+            background: #eaf4fb;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: #2c7fb8;
+            font-weight: 500;
+            margin-left: 8px;
+        }
+
+        /* ===== MODALES ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 16px;
+            backdrop-filter: blur(2px);
+        }
+        .modal-overlay.activo {
+            display: flex;
+        }
+        .modal {
+            background: #fff;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 100%;
+            padding: 24px 28px;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+            animation: fadeIn 0.2s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal h2 {
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1e2b3a;
+            border-bottom: 1px solid #e9edf2;
+            padding-bottom: 10px;
+        }
+        .modal .campo {
+            margin-bottom: 14px;
+        }
+        .modal label {
+            display: block;
+            font-weight: 500;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+            color: #2c3e50;
+        }
+        .modal label .required {
+            color: #c0392b;
+        }
+        .modal input,
+        .modal textarea,
+        .modal select {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid #d5dce3;
+            font-size: 0.9rem;
+            background: #fafcfe;
+            transition: 0.2s;
+            font-family: inherit;
+        }
+        .modal input:focus,
+        .modal textarea:focus,
+        .modal select:focus {
+            border-color: #2c7fb8;
+            box-shadow: 0 0 0 3px rgba(44, 127, 184, 0.12);
+            outline: none;
+        }
+        .modal input.error {
+            border-color: #c0392b;
+            box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.12);
+        }
+        .modal .error-message {
+            color: #c0392b;
+            font-size: 0.8rem;
+            margin-top: 4px;
+            display: none;
+        }
+        .modal .error-message.visible {
+            display: block;
+        }
+        .modal .success-message {
+            color: #27ae60;
+            font-size: 0.8rem;
+            margin-top: 4px;
+            display: none;
+        }
+        .modal .success-message.visible {
+            display: block;
+        }
+        .modal .acciones-modal {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+        .modal .btn-cancel {
+            background: #e9edf2;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            color: #2c3e50;
+            transition: 0.2s;
+        }
+        .modal .btn-cancel:hover {
+            background: #d5dce3;
+        }
+        .modal .btn-guardar {
+            background: #2c7fb8;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #fff;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .modal .btn-guardar:hover {
+            background: #1f6597;
+        }
+        .modal .btn-guardar:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Firma en modal */
+        .firma-canvas {
+            border: 2px solid #d5dce3;
+            border-radius: 8px;
+            background: #fff;
+            width: 100%;
+            height: auto;
+            touch-action: none;
+            cursor: crosshair;
+        }
+        .firma-controles {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .firma-controles button {
+            padding: 6px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .btn-limpiar-firma {
+            background: #f39c12;
+            color: #fff;
+        }
+        .btn-limpiar-firma:hover {
+            background: #d68910;
+        }
+        .btn-guardar-firma {
+            background: #27ae60;
+            color: #fff;
+        }
+        .btn-guardar-firma:hover {
+            background: #1e8449;
+        }
+
+        /* Confirmación */
+        .confirm-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+        .confirm-dialog {
+            background: #fff;
+            border-radius: 20px;
+            padding: 28px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            animation: fadeIn 0.2s ease;
+        }
+        .confirm-dialog .icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+        .confirm-dialog h3 {
+            color: #1e2b3a;
+            margin-bottom: 6px;
+        }
+        .confirm-dialog p {
+            color: #5a6b7a;
+            margin-bottom: 18px;
+        }
+        .confirm-dialog .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .confirm-dialog .btn-confirm {
+            background: #c0392b;
+            border: none;
+            color: #fff;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .confirm-dialog .btn-confirm:hover {
+            background: #a93226;
+        }
+        .confirm-dialog .btn-cancel-confirm {
+            background: #e9edf2;
+            border: none;
+            color: #2c3e50;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .confirm-dialog .btn-cancel-confirm:hover {
+            background: #d5dce3;
+        }
+
+        .loader {
+            text-align: center;
+            padding: 40px 20px;
+            color: #7f8c8d;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 700px) {
+            body {
+                padding: 10px;
+            }
+            .header h1 {
+                font-size: 1.2rem;
+            }
+            .tabs button {
+                font-size: 0.8rem;
+                padding: 8px 14px;
+                min-width: 80px;
+            }
+            .action-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .action-bar .badge-count {
+                margin-left: 0;
+                text-align: center;
+            }
+            .admin-table th,
+            .admin-table td {
+                padding: 8px 6px;
+                font-size: 0.8rem;
+            }
+            .admin-table .col-id {
+                width: 50px;
+            }
+            .admin-table .col-acciones {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+                gap: 4px;
+            }
+            .modal {
+                padding: 16px;
+            }
+            .toast-container {
+                right: 8px;
+                left: 8px;
+                max-width: 100%;
+                top: 8px;
+            }
+            .ordenes-grid {
+                grid-template-columns: 1fr;
+            }
+            .lista-ordenes h2 {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .buscar-orden {
+                flex-direction: column;
+            }
+            .buscar-orden .input-group {
+                flex-wrap: wrap;
+            }
+            .buscar-orden input {
+                flex: 1 1 100%;
+                min-width: 60px;
+            }
+            .buscar-orden select {
+                flex: 1 1 100%;
+                min-width: 60px;
+            }
+        }
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1rem;
+            }
+            .tabs button {
+                font-size: 0.7rem;
+                padding: 6px 10px;
+                min-width: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <!-- HEADER -->
+        <header class="header">
+            <h1>⚙️ Mega Electrónica</h1>
+            <div class="status" id="statusBar">Conectando...</div>
+        </header>
+
+        <!-- TOASTS -->
+        <div class="toast-container" id="toastContainer"></div>
+
+        <!-- TABS -->
+        <div class="tabs">
+            <button class="activo" data-panel="panelProductos">📦 Productos</button>
+            <button data-panel="panelOrdenes">🔧 Órdenes</button>
+        </div>
+
+        <!-- PANEL PRODUCTOS -->
+        <div id="panelProductos" class="panel activo">
+            <div id="productosContainer">
+                <div class="loader">⏳ Cargando productos...</div>
+            </div>
+        </div>
+
+        <!-- PANEL ÓRDENES -->
+        <div id="panelOrdenes" class="panel">
+            <div class="ordenes-grid">
+                <div class="formulario-orden">
+                    <h2>📝 Nueva Orden</h2>
+                    <form id="formOrden">
+                        <input type="text" id="cliente" placeholder="Nombre del cliente" required>
+                        <input type="text" id="telefono" placeholder="Teléfono">
+                        <input type="text" id="equipo" placeholder="Tipo de equipo (TV, radio...)" required>
+                        <input type="text" id="marca" placeholder="Marca">
+                        <input type="text" id="modelo" placeholder="Modelo">
+                        <input type="text" id="serie" placeholder="Nº de serie">
+                        <textarea id="sintomas" placeholder="Síntomas..." rows="3" required></textarea>
+                        <button type="submit">✅ Crear Orden</button>
+                    </form>
+                </div>
+                <div class="lista-ordenes">
+                    <h2>
+                        <span>📋 Órdenes <span id="contadorOrdenes" class="filtro-activo"></span></span>
+                        <div class="buscar-orden">
+                            <div class="input-group">
+                                <input type="text" id="buscarOrdenInput" placeholder="Buscar por #ID, cliente o equipo...">
+                                <select id="filtroEstadoOrden">
+                                    <option value="">Todos los estados</option>
+                                    <option value="recibido">📥 Recibido</option>
+                                    <option value="diagnosticando">🔎 Diagnosticando</option>
+                                    <option value="reparando">🔧 Reparando</option>
+                                    <option value="listo">✅ Listo</option>
+                                    <option value="entregado">📦 Entregado</option>
+                                </select>
+                            </div>
+                            <div style="display:flex;gap:6px;">
+                                <button class="btn-buscar" id="btnBuscarOrden">🔍</button>
+                                <button class="btn-limpiar-busqueda" id="btnLimpiarBusqueda">✕</button>
+                            </div>
+                        </div>
+                    </h2>
+                    <div id="listaOrdenes">
+                        <p class="loader">⏳ Cargando órdenes...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PRODUCTO -->
+    <div class="modal-overlay" id="modalProductoOverlay">
+        <div class="modal">
+            <h2 id="modalProductoTitulo">Producto</h2>
+            <div class="campo">
+                <label>Nombre <span class="required">*</span></label>
+                <input type="text" id="modalNombre" placeholder="Ej: Arduino Uno">
+                <div class="error-message" id="errorNombre"></div>
+                <div class="success-message" id="successNombre"></div>
+            </div>
+            <div class="campo">
+                <label>Categoría <span class="required">*</span></label>
+                <select id="modalCategoria">
+                    <option value="">Seleccionar</option>
+                    <option value="Nueva">➕ Crear nueva</option>
+                </select>
+                <input type="text" id="modalCategoriaNueva" placeholder="Nueva categoría" style="margin-top:6px; display:none;">
+                <div class="error-message" id="errorCategoria"></div>
+            </div>
+            <div class="campo">
+                <label>Stock <span class="required">*</span></label>
+                <input type="number" id="modalStock" min="0" step="1" value="0">
+                <div class="error-message" id="errorStock"></div>
+            </div>
+            <div class="campo">
+                <label>Precio (MXN) <span class="required">*</span></label>
+                <input type="number" id="modalPrecio" min="0" step="0.01" value="0">
+                <div class="error-message" id="errorPrecio"></div>
+            </div>
+            <div class="campo">
+                <label>Descripción</label>
+                <textarea id="modalDescripcion" placeholder="Descripción..." rows="2"></textarea>
+            </div>
+            <div class="acciones-modal">
+                <button class="btn-cancel" id="modalCancel">Cancelar</button>
+                <button class="btn-guardar" id="modalGuardar">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FIRMA -->
+    <div class="modal-overlay" id="modalFirmaOverlay">
+        <div class="modal">
+            <h2>✍️ Firma del Cliente</h2>
+            <p style="color:#5a6b7a; margin-bottom:12px;">Firma en el recuadro:</p>
+            <canvas id="canvasFirma" class="firma-canvas" height="150"></canvas>
+            <div class="firma-controles">
+                <button class="btn-limpiar-firma" id="btnLimpiarFirma">🗑️ Limpiar</button>
+                <button class="btn-guardar-firma" id="btnGuardarFirma">✅ Guardar</button>
+            </div>
+            <div class="acciones-modal" style="margin-top:10px;">
+                <button class="btn-cancel" id="btnCancelarFirma">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM -->
+    <div id="confirmContainer"></div>
+
+    <!-- ========================================================== -->
+    <!-- SCRIPT PRINCIPAL                                            -->
+    <!-- ========================================================== -->
+    <script>
+        // ============================================================
+        //  🔥 FIREBASE CONFIG
+        // ============================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDypT7DlPeHGZGbgYUKad9QOdJ5iezySes",
+            authDomain: "mega-electronica.firebaseapp.com",
+            projectId: "mega-electronica",
+            storageBucket: "mega-electronica.firebasestorage.app",
+            messagingSenderId: "376594318521",
+            appId: "1:376594318521:web:4dc1edfa5ef048c3424768"
+        };
+
+        let db;
+        try {
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+            }
+            db = firebase.firestore();
+            console.log('✅ Firebase inicializado');
+        } catch (e) {
+            console.error('❌ Firebase error:', e);
+            document.getElementById('statusBar').textContent = '❌ Error Firebase';
+            document.getElementById('statusBar').className = 'status error';
+        }
+
+        // ============================================================
+        //  TOASTS
+        // ============================================================
+        function showToast(type, message, duration = 4000) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+            toast.innerHTML = `
+                <span>${icons[type] || '📢'}</span>
+                <span>${message}</span>
+                <button class="toast-close" onclick="this.closest('.toast')?.remove()">×</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.animation = 'slideOut 0.3s ease';
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, duration);
+        }
+
+        // ============================================================
+        //  CONFIRM
+        // ============================================================
+        function showConfirm(title, message, onConfirm) {
+            const container = document.getElementById('confirmContainer');
+            container.innerHTML = `
+                <div class="confirm-overlay" id="confirmOverlay">
+                    <div class="confirm-dialog">
+                        <div class="icon">⚠️</div>
+                        <h3>${title}</h3>
+                        <p>${message}</p>
+                        <div class="buttons">
+                            <button class="btn-cancel-confirm" id="confirmCancel">Cancelar</button>
+                            <button class="btn-confirm" id="confirmAccept">Aceptar</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            const overlay = document.getElementById('confirmOverlay');
+            document.getElementById('confirmCancel').onclick = () => { container.innerHTML = ''; };
+            document.getElementById('confirmAccept').onclick = () => {
+                container.innerHTML = '';
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) container.innerHTML = ''; });
+        }
+
+        // ============================================================
+        //  ESTADO GLOBAL
+        // ============================================================
+        let allProducts = [];
+        let filteredProducts = [];
+        let currentCategory = 'Todas';
+        let editandoId = null;
+        let timeoutId = null;
+        let unsubscribeProducts = null;
+        let unsubscribeOrdenes = null;
+        let firmaResolve = null;
+
+        let todasLasOrdenes = [];
+        let busquedaOrden = '';
+        let filtroEstado = '';
+
+        // ============================================================
+        //  FLUJO DE ESTADOS (progresivo)
+        // ============================================================
+        const FLUJO_ESTADOS = ['recibido', 'diagnosticando', 'reparando', 'listo', 'entregado'];
+        const ESTADO_LABELS = {
+            recibido: '📥 Recibido',
+            diagnosticando: '🔎 Diagnosticando',
+            reparando: '🔧 Reparando',
+            listo: '✅ Listo',
+            entregado: '📦 Entregado'
+        };
+        const ESTADO_CLASES = {
+            recibido: 'estado-recibido',
+            diagnosticando: 'estado-diagnosticando',
+            reparando: 'estado-reparando',
+            listo: 'estado-listo',
+            entregado: 'estado-entregado'
+        };
+        const ESTADO_ICONOS = {
+            recibido: '📥',
+            diagnosticando: '🔎',
+            reparando: '🔧',
+            listo: '✅',
+            entregado: '📦'
+        };
+
+        function getEstadoIndex(estado) {
+            return FLUJO_ESTADOS.indexOf(estado);
+        }
+
+        function getSiguienteEstado(estadoActual) {
+            const idx = getEstadoIndex(estadoActual);
+            if (idx === -1 || idx >= FLUJO_ESTADOS.length - 1) return null;
+            return FLUJO_ESTADOS[idx + 1];
+        }
+
+        function getEstadoLabel(estado) {
+            return ESTADO_LABELS[estado] || estado;
+        }
+
+        function getEstadoClass(estado) {
+            return ESTADO_CLASES[estado] || 'estado-recibido';
+        }
+
+        function getEstadoIcono(estado) {
+            return ESTADO_ICONOS[estado] || '📋';
+        }
+
+        function getProgreso(estado) {
+            const idx = getEstadoIndex(estado);
+            if (idx === -1) return 0;
+            return ((idx + 1) / FLUJO_ESTADOS.length) * 100;
+        }
+
+        // ============================================================
+        //  TABS
+        // ============================================================
+        document.querySelectorAll('.tabs button').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('activo'));
+                this.classList.add('activo');
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('activo'));
+                document.getElementById(this.dataset.panel).classList.add('activo');
+                if (this.dataset.panel === 'panelOrdenes' && !unsubscribeOrdenes) {
+                    cargarOrdenes();
+                }
+            });
+        });
+
+        // ============================================================
+        //  PRODUCTOS - FUNCIONES
+        // ============================================================
+        function getCategorias() {
+            const cats = new Set(allProducts.map(p => p.categoria || 'Sin categoría'));
+            return ['Todas', ...Array.from(cats).sort()];
+        }
+
+        function obtenerCategoriasUnicas() {
+            return [...new Set(allProducts.map(p => p.categoria || 'Sin categoría'))].sort();
+        }
+
+        function filtrarPorCategoria(cat) {
+            if (cat === 'Todas') {
+                filteredProducts = [...allProducts];
+            } else {
+                filteredProducts = allProducts.filter(p => p.categoria === cat);
+            }
+            return filteredProducts;
+        }
+
+        function getProductById(id) {
+            return allProducts.find(p => p.id === id);
+        }
+
+        function actualizarStatus(msg, type = 'info') {
+            const el = document.getElementById('statusBar');
+            if (el) {
+                el.textContent = msg;
+                el.className = 'status ' + type;
+            }
+        }
+
+        // ============================================================
+        //  VALIDACIÓN DUPLICADOS
+        // ============================================================
+        async function verificarProductoDuplicado(nombre, idExcluir = null) {
+            if (!nombre || !db) return null;
+            try {
+                const nombreLower = nombre.toLowerCase().trim();
+                const snapshot = await db.collection('productos')
+                    .where('nombreLower', '==', nombreLower)
+                    .get();
+                let duplicado = null;
+                snapshot.forEach(doc => {
+                    if (idExcluir && doc.id === idExcluir) return;
+                    const data = doc.data();
+                    duplicado = { ...data, id: doc.id };
+                });
+                return duplicado;
+            } catch (e) {
+                console.error(e);
+                return null;
+            }
+        }
+
+        // ============================================================
+        //  RENDER PRODUCTOS
+        // ============================================================
+        function renderAdmin() {
+            const cats = getCategorias();
+            const count = filteredProducts.length;
+            let html = `
+                <div class="action-bar">
+                    <div class="filter-group">
+                        <label for="catFilter">Categoría:</label>
+                        <select id="catFilter">
+                            ${cats.map(c => `<option value="${c}" ${c === currentCategory ? 'selected' : ''}>${c}</option>`).join('')}
+                        </select>
+                    </div>
+                    <button class="btn-primary" id="btnAgregar">➕ Agregar</button>
+                    <span class="badge-count">${count} producto${count !== 1 ? 's' : ''}</span>
+                </div>
+                <div class="table-wrapper">
+                    <div class="table-scroll">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-id">ID</th>
+                                    <th class="col-nombre">Producto</th>
+                                    <th>Categoría</th>
+                                    <th style="text-align:center;">Stock</th>
+                                    <th style="text-align:right;padding-right:16px;">Precio</th>
+                                    <th class="col-acciones">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaBody">
+            `;
+            if (filteredProducts.length === 0) {
+                html += `<tr class="empty-row"><td colspan="6">No hay productos en esta categoría.</td></tr>`;
+            } else {
+                filteredProducts.forEach(p => {
+                    let stockClass = '';
+                    if (p.stock === 0) stockClass = 'stock-critico';
+                    else if (p.stock < 5) stockClass = 'stock-bajo';
+                    const precioF = p.precio != null ? `$${parseFloat(p.precio).toFixed(2)}` : 'N/A';
+                    html += `
+                        <tr>
+                            <td class="col-id">#${p.id}</td>
+                            <td class="col-nombre">${p.nombre || 'Sin nombre'}</td>
+                            <td>${p.categoria || 'Sin categoría'}</td>
+                            <td style="text-align:center;" class="${stockClass}">${p.stock ?? 0}</td>
+                            <td style="text-align:right;padding-right:16px;font-weight:500;">${precioF}</td>
+                            <td class="col-acciones">
+                                <button class="btn-edit" data-id="${p.id}">✏️</button>
+                                <button class="btn-danger" data-id="${p.id}">🗑️</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+            html += `</tbody></table></div></div>`;
+            document.getElementById('productosContainer').innerHTML = html;
+
+            // Eventos
+            const catFilter = document.getElementById('catFilter');
+            if (catFilter) {
+                catFilter.addEventListener('change', function() {
+                    currentCategory = this.value;
+                    filteredProducts = filtrarPorCategoria(currentCategory);
+                    renderAdmin();
+                    actualizarStatus(`Categoría: ${currentCategory} — ${filteredProducts.length} productos`, 'info');
+                });
+            }
+            document.getElementById('btnAgregar')?.addEventListener('click', () => {
+                editandoId = null;
+                mostrarModalProducto(null);
+            });
+            document.getElementById('tablaBody')?.addEventListener('click', function(e) {
+                const target = e.target.closest('button');
+                if (!target) return;
+                const id = target.dataset.id;
+                if (!id) return;
+                if (target.classList.contains('btn-edit')) {
+                    const prod = getProductById(id);
+                    if (prod) { editandoId = id;
+                        mostrarModalProducto(prod); } else showToast('error', 'No encontrado');
+                } else if (target.classList.contains('btn-danger')) {
+                    const prod = getProductById(id);
+                    if (prod) {
+                        showConfirm('Eliminar producto', `¿Eliminar "<strong>${prod.nombre}</strong>"?`, () =>
+                            eliminarProducto(id));
+                    }
+                }
+            });
+            actualizarStatus(`✅ ${count} productos`, 'success');
+        }
+
+        // ============================================================
+        //  ELIMINAR PRODUCTO
+        // ============================================================
+        async function eliminarProducto(id) {
+            if (!db) return;
+            try {
+                await db.collection('productos').doc(id.toString()).delete();
+                showToast('success', 'Producto eliminado');
+            } catch (e) {
+                showToast('error', 'Error al eliminar');
+                console.error(e);
+            }
+        }
+
+        // ============================================================
+        //  MODAL PRODUCTO
+        // ============================================================
+        function mostrarModalProducto(producto) {
+            const esEdicion = producto !== null;
+            const overlay = document.getElementById('modalProductoOverlay');
+            document.getElementById('modalProductoTitulo').textContent = esEdicion ? '✏️ Editar producto' : '➕ Nuevo producto';
+
+            document.getElementById('modalNombre').value = esEdicion ? (producto.nombre || '') : '';
+            document.getElementById('modalStock').value = esEdicion && producto.stock != null ? producto.stock : 0;
+            document.getElementById('modalPrecio').value = esEdicion && producto.precio != null ? producto.precio : 0;
+            document.getElementById('modalDescripcion').value = esEdicion ? (producto.descripcion || '') : '';
+
+            const selectCat = document.getElementById('modalCategoria');
+            const cats = obtenerCategoriasUnicas();
+            selectCat.innerHTML = `<option value="">Seleccionar</option>
+                ${cats.map(c => `<option value="${c}">${c}</option>`).join('')}
+                <option value="Nueva">➕ Crear nueva</option>`;
+            if (esEdicion && producto.categoria) {
+                selectCat.value = producto.categoria;
+            }
+            document.getElementById('modalCategoriaNueva').style.display = 'none';
+
+            document.querySelectorAll('.error-message').forEach(el => el.classList.remove('visible'));
+            document.querySelectorAll('.success-message').forEach(el => el.classList.remove('visible'));
+            document.querySelectorAll('input.error').forEach(el => el.classList.remove('error'));
+
+            overlay.classList.add('activo');
+
+            document.getElementById('modalCancel').onclick = () => { overlay.classList.remove('activo');
+                editandoId = null; };
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) { overlay.classList.remove('activo');
+                    editandoId = null; } });
+
+            selectCat.onchange = function() {
+                document.getElementById('modalCategoriaNueva').style.display = this.value === 'Nueva' ? 'block' : 'none';
+            };
+
+            const nombreInput = document.getElementById('modalNombre');
+            const errorNombre = document.getElementById('errorNombre');
+            const successNombre = document.getElementById('successNombre');
+
+            nombreInput.oninput = function() {
+                if (timeoutId) clearTimeout(timeoutId);
+                const val = this.value.trim();
+                if (val.length < 2) {
+                    errorNombre.textContent = 'Mínimo 2 caracteres';
+                    errorNombre.classList.add('visible');
+                    successNombre.classList.remove('visible');
+                    this.classList.add('error');
+                    return;
+                }
+                errorNombre.textContent = '⏳ Verificando...';
+                errorNombre.classList.add('visible');
+                successNombre.classList.remove('visible');
+                timeoutId = setTimeout(async () => {
+                    const result = await verificarProductoDuplicado(val, editandoId);
+                    if (result) {
+                        errorNombre.textContent = `⚠️ Ya existe "${val}"`;
+                        errorNombre.classList.add('visible');
+                        successNombre.classList.remove('visible');
+                        this.classList.add('error');
+                    } else {
+                        errorNombre.classList.remove('visible');
+                        successNombre.textContent = '✅ Disponible';
+                        successNombre.classList.add('visible');
+                        this.classList.remove('error');
+                    }
+                }, 400);
+            };
+
+            document.getElementById('modalGuardar').onclick = guardarProducto;
+        }
+
+        // ============================================================
+        //  GUARDAR PRODUCTO
+        // ============================================================
+        async function guardarProducto() {
+            const overlay = document.getElementById('modalProductoOverlay');
+            const nombre = document.getElementById('modalNombre').value.trim();
+            const selectCat = document.getElementById('modalCategoria');
+            let categoria = selectCat.value;
+            const nuevaCat = document.getElementById('modalCategoriaNueva').value.trim();
+            if (categoria === 'Nueva') {
+                if (!nuevaCat) { showToast('warning', 'Escribe la nueva categoría'); return; }
+                categoria = nuevaCat;
+            }
+            if (!categoria) { showToast('warning', 'Selecciona o crea una categoría'); return; }
+            const stock = parseInt(document.getElementById('modalStock').value) || 0;
+            const precio = parseFloat(document.getElementById('modalPrecio').value) || 0;
+            const descripcion = document.getElementById('modalDescripcion').value.trim();
+
+            if (nombre.length < 2) { showToast('warning', 'El nombre debe tener al menos 2 caracteres'); return; }
+            if (stock < 0) { showToast('warning', 'Stock no válido'); return; }
+            if (precio < 0) { showToast('warning', 'Precio no válido'); return; }
+
+            const btn = document.getElementById('modalGuardar');
+            btn.disabled = true;
+            btn.textContent = '⏳ Guardando...';
+
+            try {
+                const duplicado = await verificarProductoDuplicado(nombre, editandoId);
+                if (duplicado) {
+                    showToast('error', `El producto "${nombre}" ya existe`);
+                    btn.disabled = false;
+                    btn.textContent = editandoId !== null ? 'Actualizar' : 'Guardar';
+                    return;
+                }
+
+                const data = {
+                    nombre,
+                    nombreLower: nombre.toLowerCase().trim(),
+                    categoria,
+                    stock,
+                    precio,
+                    descripcion,
+                    actualizadoEn: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                if (editandoId !== null) {
+                    await db.collection('productos').doc(editandoId.toString()).update(data);
+                    showToast('success', `"${nombre}" actualizado`);
+                } else {
+                    const counterRef = db.collection('contadores').doc('productos');
+                    const newId = await db.runTransaction(async (t) => {
+                        const doc = await t.get(counterRef);
+                        let next = doc.exists ? (doc.data().valor || 0) + 1 : 1;
+                        t.set(counterRef, { valor: next });
+                        return next;
+                    });
+                    await db.collection('productos').doc(newId.toString()).set({
+                        ...data,
+                        creadoEn: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    showToast('success', `"${nombre}" agregado (ID #${newId})`);
+                }
+                overlay.classList.remove('activo');
+                editandoId = null;
+            } catch (e) {
+                console.error(e);
+                showToast('error', 'Error al guardar');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = editandoId !== null ? 'Actualizar' : 'Guardar';
+            }
+        }
+
+        // ============================================================
+        //  CARGAR PRODUCTOS (onSnapshot)
+        // ============================================================
+        function cargarProductos() {
+            if (!db) return;
+            if (unsubscribeProducts) unsubscribeProducts();
+            actualizarStatus('⏳ Cargando productos...', 'warning');
+
+            unsubscribeProducts = db.collection('productos')
+                .onSnapshot((snapshot) => {
+                    allProducts = [];
+                    snapshot.forEach(doc => {
+                        const d = doc.data();
+                        allProducts.push({
+                            id: doc.id,
+                            nombre: d.nombre || 'Sin nombre',
+                            categoria: d.categoria || 'Sin categoría',
+                            precio: d.precio || 0,
+                            stock: d.stock || 0,
+                            descripcion: d.descripcion || ''
+                        });
+                    });
+                    allProducts.sort((a, b) => (parseInt(a.id) || 0) - (parseInt(b.id) || 0));
+                    filteredProducts = filtrarPorCategoria(currentCategory);
+                    renderAdmin();
+                    const low = allProducts.filter(p => p.stock < 5 && p.stock > 0);
+                    const out = allProducts.filter(p => p.stock === 0);
+                    if (out.length) showToast('warning', `⚠️ ${out.length} sin stock`);
+                    else if (low.length) showToast('info', `📦 ${low.length} stock bajo`);
+                    actualizarStatus(`✅ ${allProducts.length} productos`, 'success');
+                }, (error) => {
+                    console.error(error);
+                    actualizarStatus('❌ Error cargando productos', 'error');
+                    document.getElementById('productosContainer').innerHTML =
+                        `<div style="text-align:center;padding:40px;background:#fff;border-radius:14px;">
+                            <div style="font-size:2.5rem;">🔒</div>
+                            <h3>Error de permisos</h3>
+                            <p style="color:#555;">Revisa las reglas de Firestore.</p>
+                            <button onclick="location.reload()" style="margin-top:12px;padding:10px 30px;border:none;background:#2c7fb8;color:#fff;border-radius:40px;cursor:pointer;">Reintentar</button>
+                        </div>`;
+                });
+        }
+
+        // ============================================================
+        //  ÓRDENES - FUNCIONES (CON IDs NUMÉRICOS)
+        // ============================================================
+        async function crearOrden(e) {
+            e.preventDefault();
+            const firmaData = await mostrarModalFirma();
+            if (!firmaData) {
+                showToast('warning', 'Firma requerida');
+                return;
+            }
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.textContent = '⏳ Creando...';
+
+            try {
+                const counterRef = db.collection('contadores').doc('ordenes');
+                const newId = await db.runTransaction(async (t) => {
+                    const doc = await t.get(counterRef);
+                    let next = doc.exists ? (doc.data().valor || 0) + 1 : 1;
+                    t.set(counterRef, { valor: next });
+                    return next;
+                });
+
+                const orden = {
+                    cliente: document.getElementById('cliente').value,
+                    telefono: document.getElementById('telefono').value,
+                    equipo: document.getElementById('equipo').value,
+                    marca: document.getElementById('marca').value,
+                    modelo: document.getElementById('modelo').value,
+                    serie: document.getElementById('serie').value,
+                    sintomas: document.getElementById('sintomas').value,
+                    estado: 'recibido',
+                    diagnostico: '',
+                    firma: firmaData,
+                    fechaCreacion: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                await db.collection('ordenes').doc(newId.toString()).set(orden);
+                document.getElementById('formOrden').reset();
+                showToast('success', `Orden #${newId} creada con firma`);
+            } catch (e) {
+                console.error(e);
+                showToast('error', 'Error al crear orden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '✅ Crear Orden';
+            }
+        }
+
+        function aplicarFiltros() {
+            const input = document.getElementById('buscarOrdenInput');
+            const estadoSelect = document.getElementById('filtroEstadoOrden');
+            busquedaOrden = input.value.trim().toLowerCase();
+            filtroEstado = estadoSelect.value;
+
+            let filtradas = [...todasLasOrdenes];
+
+            // Filtro por texto (ID, cliente, equipo)
+            if (busquedaOrden) {
+                filtradas = filtradas.filter(o => {
+                    const idMatch = o.id.toString().includes(busquedaOrden);
+                    const clienteMatch = o.cliente.toLowerCase().includes(busquedaOrden);
+                    const equipoMatch = o.equipo.toLowerCase().includes(busquedaOrden);
+                    return idMatch || clienteMatch || equipoMatch;
+                });
+            }
+
+            // Filtro por estado
+            if (filtroEstado) {
+                filtradas = filtradas.filter(o => o.estado === filtroEstado);
+            }
+
+            renderOrdenes(filtradas);
+            actualizarContador(filtradas.length);
+        }
+
+        function actualizarContador(cantidad) {
+            const contador = document.getElementById('contadorOrdenes');
+            if (contador) {
+                const total = todasLasOrdenes.length;
+                if (cantidad === total && !filtroEstado && !busquedaOrden) {
+                    contador.textContent = `${total} total`;
+                } else {
+                    contador.textContent = `${cantidad} de ${total}`;
+                }
+            }
+        }
+
+        function renderOrdenes(ordenes) {
+            const container = document.getElementById('listaOrdenes');
+            if (!ordenes || ordenes.length === 0) {
+                let mensaje = '📋 No hay órdenes.';
+                if (busquedaOrden) mensaje = `🔍 No se encontraron órdenes para "<strong>${busquedaOrden}</strong>"`;
+                if (filtroEstado) mensaje =
+                    `🔍 No hay órdenes en estado "${getEstadoLabel(filtroEstado)}"${busquedaOrden ? ` con "<strong>${busquedaOrden}</strong>"` : ''}`;
+                container.innerHTML = `<p class="no-resultados">${mensaje}</p>`;
+                return;
+            }
+            let html = '';
+            ordenes.forEach(o => {
+                const fecha = o.fechaCreacion ? new Date(o.fechaCreacion.seconds * 1000).toLocaleDateString() :
+                    'Pendiente';
+                const estado = o.estado || 'recibido';
+                const cls = getEstadoClass(estado);
+                const idNum = o.id;
+                const destacado = busquedaOrden && o.id.toString().includes(busquedaOrden);
+                const siguiente = getSiguienteEstado(estado);
+                const idxActual = getEstadoIndex(estado);
+                const esUltimo = idxActual === FLUJO_ESTADOS.length - 1;
+                const progreso = getProgreso(estado);
+
+                // Barras de progreso
+                const pasos = FLUJO_ESTADOS.map((e, i) => {
+                    const isActive = i <= idxActual;
+                    const isCurrent = i === idxActual;
+                    return `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;margin:0 2px;background:${isActive ? (isCurrent ? '#2c7fb8' : '#27ae60') : '#dce3ec'};border:${isCurrent ? '2px solid #1f6597' : 'none'};"></span>`;
+                }).join('');
+
+                html += `
+                    <div class="orden-card${destacado ? ' destacado' : ''}">
+                        <div class="orden-header">
+                            <span class="orden-id">#${idNum}</span>
+                            <span class="orden-estado ${cls}">${getEstadoLabel(estado)}</span>
+                            <span class="orden-fecha">${fecha}</span>
+                        </div>
+                        <div style="margin:6px 0 8px 0;font-size:0.7rem;display:flex;align-items:center;gap:4px;color:#7f8c8d;">
+                            <span style="font-weight:500;">Progreso:</span>
+                            ${pasos}
+                            <span style="margin-left:4px;">${Math.round(progreso)}%</span>
+                        </div>
+                        <div class="orden-body">
+                            <strong>${o.cliente}</strong> ${o.telefono ? '| '+o.telefono : ''}<br>
+                            📱 ${o.equipo} ${o.marca || ''} ${o.modelo || ''} ${o.serie ? '| S/N: '+o.serie : ''}<br>
+                            <em>«${o.sintomas}»</em>
+                            ${o.diagnostico ? `<br>🔍 Diagnóstico: ${o.diagnostico}` : ''}
+                        </div>
+                        <div class="orden-acciones">
+                            ${!esUltimo ? `
+                                <button class="btn-avanzar-estado" data-id="${o.id}" data-estado="${siguiente}">
+                                    ➡️ Avanzar a "${getEstadoLabel(siguiente)}"
+                                </button>
+                            ` : `
+                                <span style="font-size:0.8rem;color:#27ae60;font-weight:600;">✅ Proceso completado</span>
+                            `}
+                            <button class="btn-accion-orden btn-diagnostico" data-id="${o.id}">✏️ Diag.</button>
+                            <button class="btn-accion-orden btn-eliminar-orden" data-id="${o.id}">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            asignarEventosOrdenes();
+        }
+
+        function cargarOrdenes() {
+            if (!db) return;
+            if (unsubscribeOrdenes) unsubscribeOrdenes();
+            unsubscribeOrdenes = db.collection('ordenes')
+                .orderBy('fechaCreacion', 'desc')
+                .onSnapshot((snapshot) => {
+                    todasLasOrdenes = [];
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        todasLasOrdenes.push({
+                            id: doc.id,
+                            ...data
+                        });
+                    });
+                    todasLasOrdenes.sort((a, b) => (parseInt(b.id) || 0) - (parseInt(a.id) || 0));
+                    aplicarFiltros();
+                }, (e) => {
+                    console.error(e);
+                    document.getElementById('listaOrdenes').innerHTML = '<p class="loader">❌ Error cargando órdenes</p>';
+                });
+        }
+
+        function asignarEventosOrdenes() {
+            // Botón de avanzar estado
+            document.querySelectorAll('.btn-avanzar-estado').forEach(btn => {
+                btn.onclick = async function() {
+                    const id = this.dataset.id;
+                    const nuevoEstado = this.dataset.estado;
+                    const orden = todasLasOrdenes.find(o => o.id === id);
+                    if (!orden) return;
+
+                    const idxActual = getEstadoIndex(orden.estado);
+                    const idxNuevo = getEstadoIndex(nuevoEstado);
+                    if (idxNuevo !== idxActual + 1) {
+                        showToast('warning', 'No se puede saltar estados');
+                        return;
+                    }
+
+                    const label = getEstadoLabel(nuevoEstado);
+                    showConfirm(
+                        'Avanzar estado',
+                        `¿Cambiar orden #${id} de "${getEstadoLabel(orden.estado)}" a "${label}"?`,
+                        async () => {
+                            try {
+                                await db.collection('ordenes').doc(id).update({ estado: nuevoEstado });
+                                showToast('success', `Estado actualizado a "${label}"`);
+                            } catch (e) {
+                                console.error(e);
+                                showToast('error', 'Error al actualizar estado');
+                            }
+                        }
+                    );
+                };
+            });
+
+            // Botón de diagnóstico
+            document.querySelectorAll('.btn-diagnostico').forEach(btn => {
+                btn.onclick = async function() {
+                    const diag = prompt('Diagnóstico técnico:');
+                    if (diag !== null && diag.trim()) {
+                        try {
+                            await db.collection('ordenes').doc(this.dataset.id).update({ diagnostico: diag.trim() });
+                            showToast('success', 'Diagnóstico guardado');
+                        } catch (e) { showToast('error', 'Error al guardar diagnóstico'); }
+                    }
+                };
+            });
+
+            // Botón de eliminar
+            document.querySelectorAll('.btn-eliminar-orden').forEach(btn => {
+                btn.onclick = function() {
+                    showConfirm('Eliminar orden', '¿Eliminar esta orden?', async () => {
+                        try {
+                            await db.collection('ordenes').doc(this.dataset.id).delete();
+                            showToast('success', 'Orden eliminada');
+                        } catch (e) { showToast('error', 'Error al eliminar'); }
+                    });
+                };
+            });
+        }
+
+        // ============================================================
+        //  MODAL FIRMA
+        // ============================================================
+        function mostrarModalFirma() {
+            return new Promise((resolve) => {
+                const overlay = document.getElementById('modalFirmaOverlay');
+                const canvas = document.getElementById('canvasFirma');
+                const ctx = canvas.getContext('2d');
+                const w = Math.min(480, window.innerWidth - 60);
+                canvas.width = w;
+                canvas.height = Math.min(160, w * 0.4);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                let isDrawing = false,
+                    lastX = 0,
+                    lastY = 0;
+
+                function getPos(e) {
+                    const rect = canvas.getBoundingClientRect();
+                    const touch = e.touches ? e.touches[0] : e;
+                    return {
+                        x: (touch.clientX - rect.left) * (canvas.width / rect.width),
+                        y: (touch.clientY - rect.top) * (canvas.height / rect.height)
+                    };
+                }
+
+                function startDraw(e) {
+                    e.preventDefault();
+                    isDrawing = true;
+                    const p = getPos(e);
+                    lastX = p.x;
+                    lastY = p.y;
+                }
+
+                function draw(e) {
+                    e.preventDefault();
+                    if (!isDrawing) return;
+                    const p = getPos(e);
+                    ctx.beginPath();
+                    ctx.moveTo(lastX, lastY);
+                    ctx.lineTo(p.x, p.y);
+                    ctx.stroke();
+                    lastX = p.x;
+                    lastY = p.y;
+                }
+
+                function stopDraw(e) {
+                    e.preventDefault();
+                    isDrawing = false;
+                }
+
+                canvas.addEventListener('mousedown', startDraw);
+                canvas.addEventListener('mousemove', draw);
+                canvas.addEventListener('mouseup', stopDraw);
+                canvas.addEventListener('mouseleave', stopDraw);
+                canvas.addEventListener('touchstart', startDraw, { passive: false });
+                canvas.addEventListener('touchmove', draw, { passive: false });
+                canvas.addEventListener('touchend', stopDraw, { passive: false });
+
+                document.getElementById('btnLimpiarFirma').onclick = () => {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 2;
+                };
+
+                overlay.classList.add('activo');
+
+                document.getElementById('btnGuardarFirma').onclick = () => {
+                    const data = canvas.toDataURL('image/png');
+                    overlay.classList.remove('activo');
+                    resolve(data);
+                };
+                document.getElementById('btnCancelarFirma').onclick = () => {
+                    overlay.classList.remove('activo');
+                    resolve(null);
+                };
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay) {
+                        overlay.classList.remove('activo');
+                        resolve(null);
+                    }
+                });
+            });
+        }
+
+        // ============================================================
+        //  EVENTOS DE BÚSQUEDA
+        // ============================================================
+        document.getElementById('btnBuscarOrden').addEventListener('click', aplicarFiltros);
+        document.getElementById('buscarOrdenInput').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') aplicarFiltros();
+        });
+        document.getElementById('filtroEstadoOrden').addEventListener('change', aplicarFiltros);
+        document.getElementById('btnLimpiarBusqueda').addEventListener('click', function() {
+            document.getElementById('buscarOrdenInput').value = '';
+            document.getElementById('filtroEstadoOrden').value = '';
+            busquedaOrden = '';
+            filtroEstado = '';
+            aplicarFiltros();
+        });
+
+        // ============================================================
+        //  INICIO
+        // ============================================================
+        document.getElementById('formOrden').addEventListener('submit', crearOrden);
+        cargarProductos();
+
+        document.querySelector('[data-panel="panelOrdenes"]').addEventListener('click', function() {
+            if (!unsubscribeOrdenes) cargarOrdenes();
+        });
+
+        console.log('🚀 Sistema integrado con filtro por estado de órdenes');
+    </script>
+</body>
+</html>
